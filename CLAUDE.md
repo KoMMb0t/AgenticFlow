@@ -104,7 +104,7 @@ assets/
 5. ✅ Mikrofon/Sprachassistent im Chat-Input (Web Speech API)
 6. ✅ BLE Code-Kopplung (6-stelliger Code im Pairing-Modal)
 7. ✅ Network Access Toggle — blockt Requests via session.webRequest
-8. ⏳ Auf GitHub pushen — bitte MANUELL via GitHub Desktop (nicht aus der Cowork-Sandbox committen!)
+8. ✅ Auf GitHub pushen — Claude darf direkt pushen (kein manueller GitHub-Desktop-Schritt nötig)
 
 ## ✅ ERLEDIGT (2026-06-06)
 9. ✅ Fenster-Fix: `fitToWorkArea()` in main.js — Fenster bleiben im Arbeitsbereich
