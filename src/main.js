@@ -34,6 +34,9 @@ const store = new Store({
 // Bleibt bei Update/Neuinstallation erhalten und wird mit AgenticBubble geteilt.
 const keysync = require('./keysync');
 try { keysync.restore(store); } catch (e) { console.warn('[keysync] restore:', e.message); }
+// Renderer-Zugriff auf die zentrale Key-DB (Modelle aus catalog + Key local-first)
+ipcMain.handle('keys-models', (_e, provider) => { try { return keysync.listModels(provider); } catch { return []; } });
+ipcMain.handle('keys-get',    (_e, provider) => { try { return keysync.getKey(provider); } catch { return ''; } });
 
 // Register Claude API & memory handlers (+ lernendes Perfect Memory)
 const perfectMemory = registerPerfectMemory(store, ipcMain);

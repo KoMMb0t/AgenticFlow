@@ -135,13 +135,16 @@ class CenterManager {
         ['gemini-1.5-flash', '✦ Gemini 1.5 Flash'],
       ],
     };
-    $('provider-select')?.addEventListener('change', e => {
+    $('provider-select')?.addEventListener('change', async e => {
       const p = e.target.value;
       const sel = $('architect-model');
       if (sel) {
-        sel.innerHTML = (PROVIDER_MODELS[p] || PROVIDER_MODELS.claude)
-          .map(([v, l], i) => `<option value="${v}"${i === (p === 'claude' ? 1 : 0) ? ' selected' : ''}>${esc(l)}</option>`)
-          .join('');
+        // Modelle ZUERST aus der zentralen DB (catalog) holen; Fallback = feste Liste
+        const canon = p === 'claude' ? 'anthropic' : p;
+        let dyn = [];
+        try { dyn = (await window.api?.keysModels?.(canon)) || []; } catch {}
+        const list = dyn.length ? dyn.map(id => [id, id]) : (PROVIDER_MODELS[p] || PROVIDER_MODELS.claude);
+        sel.innerHTML = list.map(([v, l], i) => `<option value="${v}"${i === 0 ? ' selected' : ''}>${esc(l)}</option>`).join('');
       }
       // Kein Key für den Anbieter? → Key-Einfügen-Panel öffnen
       if (!this.state.apiKeys?.[p]) window.keyToolsMgr?._toggleSharePanel?.(p);

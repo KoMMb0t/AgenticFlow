@@ -70,6 +70,9 @@ contextBridge.exposeInMainWorld('api', {
   // ── API Keys ─────────────────────────────────────────
   saveApiKey:  (service, key) => ipcRenderer.send('save-api-key', { service, key }),
   getApiKeys:  ()              => ipcRenderer.invoke('get-api-keys'),
+  // Zentrale lokale Key-DB (keylib/keysync): Modelle aus catalog + Key local-first
+  keysModels:  (provider)      => ipcRenderer.invoke('keys-models', provider),
+  keysGet:     (provider)      => ipcRenderer.invoke('keys-get', provider),
 
   // ── Perfect Memory ───────────────────────────────────
   memoryGetAll: ()      => ipcRenderer.invoke('memory-get-all'),
