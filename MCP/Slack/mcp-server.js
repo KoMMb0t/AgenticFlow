@@ -19,6 +19,7 @@ import { WebClient } from '@slack/web-api';
 import * as fs from 'fs';
 import * as path from 'path';
 import { fileURLToPath } from 'url';
+import { resolveToken } from '../_lib/keyresolve.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -31,7 +32,8 @@ try {
   process.exit(1);
 }
 
-const TOKEN = process.env.SLACK_BOT_TOKEN;
+// Token-Auflösung: erst lokale Key-DB, dann ENV (Grundsatz "lokal zuerst, dann online")
+const { token: TOKEN, source: TOKEN_SOURCE } = resolveToken('slack', 'SLACK_BOT_TOKEN');
 
 // Slack Web-Client (offizielles SDK).
 const slack = new WebClient(TOKEN, {
@@ -200,4 +202,4 @@ process.on('SIGINT', () => { console.error('[MCP] Shutdown'); process.exit(0); }
 
 const transport = new StdioServerTransport();
 server.connect(transport).catch(console.error);
-console.error('[MCP] Slack Server gestartet (benötigt SLACK_BOT_TOKEN env var)');
+console.error(`[MCP] Slack Server gestartet — Token-Quelle: ${TOKEN ? TOKEN_SOURCE : 'kein Token (lokale Key-DB \'slack\' leer + kein SLACK_BOT_TOKEN)'}`);

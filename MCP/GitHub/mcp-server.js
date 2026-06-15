@@ -13,6 +13,7 @@ import axios from 'axios';
 import * as fs from 'fs';
 import * as path from 'path';
 import { fileURLToPath } from 'url';
+import { resolveToken } from '../_lib/keyresolve.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -25,7 +26,8 @@ try {
 }
 
 const GITHUB_API = config.github.api_url;
-const TOKEN = process.env.GITHUB_TOKEN;
+// Token-Auflösung: erst lokale Key-DB, dann ENV (Grundsatz "lokal zuerst, dann online")
+const { token: TOKEN, source: TOKEN_SOURCE } = resolveToken('github', 'GITHUB_TOKEN');
 
 const client = axios.create({
   baseURL: GITHUB_API,
@@ -147,4 +149,4 @@ process.on('SIGINT', () => { console.error('[MCP] Shutdown'); process.exit(0); }
 
 const transport = new StdioServerTransport();
 server.connect(transport).catch(console.error);
-console.error('[MCP] GitHub Server started (require GITHUB_TOKEN env var)');
+console.error(`[MCP] GitHub Server gestartet — Token-Quelle: ${TOKEN ? TOKEN_SOURCE : 'kein Token (lokale Key-DB \'github\' leer + kein GITHUB_TOKEN)'}`);

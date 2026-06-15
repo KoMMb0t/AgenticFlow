@@ -16,6 +16,7 @@ import { Client } from '@notionhq/client';
 import * as fs from 'fs';
 import * as path from 'path';
 import { fileURLToPath } from 'url';
+import { resolveToken } from '../_lib/keyresolve.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -28,7 +29,8 @@ try {
   process.exit(1);
 }
 
-const TOKEN = process.env.NOTION_TOKEN;
+// Token-Auflösung: erst lokale Key-DB, dann ENV (Grundsatz "lokal zuerst, dann online")
+const { token: TOKEN, source: TOKEN_SOURCE } = resolveToken('notion', 'NOTION_TOKEN');
 
 // Notion-Client (offizielles SDK). Ohne Token starten wir trotzdem,
 // damit health_check eine klare Fehlermeldung liefern kann.
@@ -250,4 +252,4 @@ process.on('SIGINT', () => { console.error('[MCP] Shutdown'); process.exit(0); }
 
 const transport = new StdioServerTransport();
 server.connect(transport).catch(console.error);
-console.error('[MCP] Notion Server gestartet (benötigt NOTION_TOKEN env var)');
+console.error(`[MCP] Notion Server gestartet — Token-Quelle: ${TOKEN ? TOKEN_SOURCE : 'kein Token (lokale Key-DB \'notion\' leer + kein NOTION_TOKEN)'}`);
