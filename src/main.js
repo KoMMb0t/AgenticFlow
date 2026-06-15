@@ -37,6 +37,8 @@ try { keysync.restore(store); } catch (e) { console.warn('[keysync] restore:', e
 // Renderer-Zugriff auf die zentrale Key-DB (Modelle aus catalog + Key local-first)
 ipcMain.handle('keys-models', (_e, provider) => { try { return keysync.listModels(provider); } catch { return []; } });
 ipcMain.handle('keys-get',    (_e, provider) => { try { return keysync.getKey(provider); } catch { return ''; } });
+// Zentrale Connector-Liste (für „local-first": vorhandene Zugänge abfragen, statt neu einloggen)
+ipcMain.handle('keys-connectors', () => { try { return keysync.listConnectors().map(n => keysync.getConnectorLaunch(n)); } catch { return []; } });
 
 // Register Claude API & memory handlers (+ lernendes Perfect Memory)
 const perfectMemory = registerPerfectMemory(store, ipcMain);
@@ -275,6 +277,12 @@ ipcMain.handle('add-connector', (_, payload) => {
   store.set('connectors', list);
   if (!conn.localApp) makeCenterView(conn); // local apps get no BrowserView
   applyNetworkAccessToPartition(conn.partition);
+  // Connector zentral in der Key-DB registrieren → andere Apps können ihn abfragen,
+  // Login-Partition bleibt gemerkt (persistenter Zugang). Multi-Account: accounts[].
+  try {
+    const cKey = (conn.templateId && conn.templateId !== 'custom') ? conn.templateId : (conn.name || 'app').toLowerCase().replace(/[^a-z0-9]+/g, '-');
+    keysync.registerConnector(cKey, { label: conn.name, url: conn.url, auth: 'oauth', access: 'browser', partition: conn.partition, account: { instanceId: conn.instanceId, partition: conn.partition, label: conn.label } });
+  } catch (e) { console.warn('[keysync] registerConnector:', e.message); }
   return conn;
 });
 

@@ -52,6 +52,26 @@ function persist(store) {
   write(f);
 }
 
+// Connector zentral registrieren (queryable durch andere Apps; Partition merken).
+// Multi-Account: Konten werden in accounts[] gesammelt (dedupe per Partition).
+function registerConnector(name, patch = {}) {
+  if (!name) return;
+  const f = read(); f.connectors = f.connectors || {};
+  const cur = f.connectors[name] || {};
+  const accounts = Array.isArray(cur.accounts) ? cur.accounts.slice() : [];
+  const acc = patch.account;
+  if (acc && acc.partition && !accounts.some(a => a.partition === acc.partition)) accounts.push(acc);
+  const merged = { ...cur, ...patch, accounts };
+  delete merged.account;
+  f.connectors[name] = merged;
+  write(f);
+}
+function listConnectors() { const f = read(); return Object.keys(f.connectors || {}).filter(k => k[0] !== '_'); }
+function getConnectorLaunch(name) {
+  const f = read(); const c = (f.connectors || {})[name]; if (!c) return null;
+  return { name, url: c.url || c.launchUrl || '', partition: c.partition || ('persist:agentic-' + name), accounts: c.accounts || [], auth: c.auth || 'none', access: c.access || 'browser' };
+}
+
 // Modell-Liste eines kanonischen Providers aus dem catalog (für Auswahl-Dropdowns)
 function listModels(provider) {
   const f = read();
@@ -60,4 +80,4 @@ function listModels(provider) {
 }
 function getKey(provider) { const f = read(); return (f.shared && f.shared[provider]) || ''; }
 
-module.exports = { restore, persist, listModels, getKey, SHARED, KEYS_DIR, MAP };
+module.exports = { restore, persist, listModels, getKey, registerConnector, listConnectors, getConnectorLaunch, SHARED, KEYS_DIR, MAP };

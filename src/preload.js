@@ -73,6 +73,7 @@ contextBridge.exposeInMainWorld('api', {
   // Zentrale lokale Key-DB (keylib/keysync): Modelle aus catalog + Key local-first
   keysModels:  (provider)      => ipcRenderer.invoke('keys-models', provider),
   keysGet:     (provider)      => ipcRenderer.invoke('keys-get', provider),
+  keysConnectors: ()           => ipcRenderer.invoke('keys-connectors'),
 
   // ── Perfect Memory ───────────────────────────────────
   memoryGetAll: ()      => ipcRenderer.invoke('memory-get-all'),
