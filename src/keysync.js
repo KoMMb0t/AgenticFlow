@@ -50,6 +50,26 @@ function persist(store) {
   f.shared = f.shared || {};
   for (const [canon, field] of Object.entries(MAP)) { if (ak[field]) f.shared[canon] = ak[field]; }
   write(f);
+  mirrorToWebBubble(f.shared);
+}
+
+// Hält die keys.local.json der AgenticWebBubble (Browser-Sandbox kann selbst nicht schreiben)
+// aktuell → dort greift beim Reload das Merge-Restore. Provider-Feld = <provider>Key.
+const WB_DIR = process.env.AGENTIC_WEBBUBBLE_DIR || path.join(os.homedir(), 'GitHub', 'AgenticWebBubble');
+const WB_FIELD = { anthropic: 'anthropicKey', openai: 'openaiKey', gemini: 'geminiKey', openrouter: 'openrouterKey', perplexity: 'perplexityKey', groq: 'groqKey', mistral: 'mistralKey', deepseek: 'deepseekKey' };
+function mirrorToWebBubble(shared) {
+  try {
+    if (!fs.existsSync(WB_DIR)) return;
+    const file = path.join(WB_DIR, 'keys.local.json');
+    let wb = {};
+    try { let t = fs.readFileSync(file, 'utf8'); if (t.charCodeAt(0) === 0xFEFF) t = t.slice(1); wb = JSON.parse(t); } catch {}
+    wb.settings = wb.settings || {};
+    let changed = false;
+    for (const [canon, field] of Object.entries(WB_FIELD)) {
+      if (shared[canon] && wb.settings[field] !== shared[canon]) { wb.settings[field] = shared[canon]; changed = true; }
+    }
+    if (changed) fs.writeFileSync(file, JSON.stringify(wb, null, 2), 'utf8');
+  } catch (e) { console.warn('[keysync] mirrorToWebBubble:', e.message); }
 }
 
 // Connector zentral registrieren (queryable durch andere Apps; Partition merken).
