@@ -212,6 +212,7 @@ class KeyToolsManager {
     $('kt-share-overlay')?.addEventListener('click', () => this._closeSharePanel());
     $('kt-share-save')?.addEventListener('click', () => this._saveKey());
     $('kt-share-input')?.addEventListener('keydown', e => { if (e.key === 'Enter') this._saveKey(); });
+    $('kt-share-service')?.addEventListener('change', () => this._reflectLocalKey());
   }
 
   _toggleLinkPanel() {
@@ -238,6 +239,7 @@ class KeyToolsManager {
       if (sel && [...sel.options].some(o => o.value === preselectService)) sel.value = preselectService;
     }
     panel.classList.add('open'); overlay.classList.add('open');
+    this._reflectLocalKey();
     setTimeout(() => $('kt-share-input')?.focus(), 80);
   }
   _closeSharePanel() {
@@ -270,14 +272,50 @@ class KeyToolsManager {
           <div class="kt-desc">${esc(e.desc)}</div>
         </div>
         <button class="kt-go">↗ Öffnen</button>`;
-      const go = () => window.api.openExternal?.(e.url);
-      item.querySelector('.kt-go').addEventListener('click', ev => { ev.stopPropagation(); go(); });
+      const goBtn = item.querySelector('.kt-go');
+      // LOCAL-FIRST: erst zentrale Key-DB prüfen, nur wenn leer → Web-Seite öffnen.
+      const go = async () => {
+        const canon = this._canonFromName(e.name);
+        if (canon) {
+          let k = ''; try { k = await window.api.keysGet?.(canon); } catch {}
+          if (k) { const t = goBtn.textContent; goBtn.textContent = '✓ lokal vorhanden'; setTimeout(() => { goBtn.textContent = t; }, 1600); return; }
+        }
+        window.api.openExternal?.(e.url);
+      };
+      goBtn.addEventListener('click', ev => { ev.stopPropagation(); go(); });
       item.addEventListener('click', go);
       list.appendChild(item);
     }
     if (!list.children.length) {
       list.innerHTML = `<div class="empty-hint">Kein Dienst für "${esc(query)}"</div>`;
     }
+  }
+
+  // Anzeigename → kanonischer Provider (für zentrale DB-Abfrage)
+  _canonFromName(name) {
+    const n = (name || '').toLowerCase();
+    if (/anthropic|claude/.test(n)) return 'anthropic';
+    if (/openai|chatgpt|gpt/.test(n)) return 'openai';
+    if (/gemini|google ai/.test(n)) return 'gemini';
+    if (/perplexity/.test(n)) return 'perplexity';
+    if (/openrouter/.test(n)) return 'openrouter';
+    if (/mistral/.test(n)) return 'mistral';
+    if (/groq/.test(n)) return 'groq';
+    if (/deepseek/.test(n)) return 'deepseek';
+    return null;
+  }
+  // Service-ID (Share-Panel) → kanonisch
+  _canonFromService(service) { return service === 'claude' ? 'anthropic' : service; }
+
+  // Zeigt beim „Key eingeben" zuerst, ob der Key schon lokal in der zentralen DB liegt.
+  async _reflectLocalKey() {
+    const service = $('kt-share-service')?.value;
+    const status = $('kt-share-status');
+    if (!status || !service) return;
+    let k = ''; try { k = await window.api.keysGet?.(this._canonFromService(service)); } catch {}
+    status.textContent = k
+      ? '✓ Key bereits lokal vorhanden (wird genutzt) — Eingabe überschreibt'
+      : 'erst lokal geprüft — kein Key gefunden. Einfügen oder oben „Key holen".';
   }
 
   _saveKey() {
