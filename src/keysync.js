@@ -100,4 +100,15 @@ function listModels(provider) {
 }
 function getKey(provider) { const f = read(); return (f.shared && f.shared[provider]) || ''; }
 
-module.exports = { restore, persist, listModels, getKey, registerConnector, listConnectors, getConnectorLaunch, SHARED, KEYS_DIR, MAP };
+// Live: DB-Datei beobachten → Store aktualisieren, wenn eine ANDERE App einen Key ändert
+function watch(store, onChange) {
+  let timer = null;
+  try {
+    return fs.watch(SHARED, () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => { try { restore(store); if (onChange) onChange(); } catch {} }, 300);
+    });
+  } catch { return null; }
+}
+
+module.exports = { restore, persist, watch, listModels, getKey, registerConnector, listConnectors, getConnectorLaunch, SHARED, KEYS_DIR, MAP };

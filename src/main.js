@@ -34,6 +34,8 @@ const store = new Store({
 // Bleibt bei Update/Neuinstallation erhalten und wird mit AgenticBubble geteilt.
 const keysync = require('./keysync');
 try { keysync.restore(store); } catch (e) { console.warn('[keysync] restore:', e.message); }
+// Live: ändert eine andere App (AgenticBubble/OpenClaw) einen Key, sofort übernehmen
+try { keysync.watch(store, () => { for (const w of BrowserWindow.getAllWindows()) { try { w.webContents.send('keys-updated'); } catch {} } }); } catch {}
 // Renderer-Zugriff auf die zentrale Key-DB (Modelle aus catalog + Key local-first)
 ipcMain.handle('keys-models', (_e, provider) => { try { return keysync.listModels(provider); } catch { return []; } });
 ipcMain.handle('keys-get',    (_e, provider) => { try { return keysync.getKey(provider); } catch { return ''; } });
