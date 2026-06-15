@@ -8,6 +8,8 @@ AgenticLFlow API Keys.txt
 *API Keys*.txt
 *.key
 secrets/
+keys.local.json
+agentic-keys.local.json
 
 # Versehentlich verschachtelter Ordner (alter Snapshot vom 05:29)
 /AgenticFlow/

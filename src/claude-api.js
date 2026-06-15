@@ -175,9 +175,10 @@ function registerHandlers(store, pm = null) {
   // Get available models
   ipcMain.handle('claude-models', () => MODELS);
 
-  // Save API key
+  // Save API key (+ in gemeinsame, git-freie Keys-Datei spiegeln)
   ipcMain.on('save-api-key', (event, { service, key }) => {
     store.set(`apiKeys.${service}`, key);
+    try { require('./keysync').persist(store); } catch (e) { console.warn('[keysync] persist:', e.message); }
   });
 
   ipcMain.handle('get-api-keys', () => store.get('apiKeys', {}));

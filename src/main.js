@@ -30,6 +30,11 @@ const store = new Store({
   }
 });
 
+// Lokale, git-freie Keys aus dem gemeinsamen Schlüsselordner laden (vor allem Claude/Anthropic).
+// Bleibt bei Update/Neuinstallation erhalten und wird mit AgenticBubble geteilt.
+const keysync = require('./keysync');
+try { keysync.restore(store); } catch (e) { console.warn('[keysync] restore:', e.message); }
+
 // Register Claude API & memory handlers (+ lernendes Perfect Memory)
 const perfectMemory = registerPerfectMemory(store, ipcMain);
 registerHandlers(store, perfectMemory);
