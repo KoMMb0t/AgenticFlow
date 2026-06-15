@@ -100,6 +100,14 @@ function listModels(provider) {
 }
 function getKey(provider) { const f = read(); return (f.shared && f.shared[provider]) || ''; }
 
+// Momentaufnahme für den lokalen REST-Hub (Browser-Erweiterung holt Keys von hier)
+function snapshot() {
+  const f = read();
+  const catalog = {};
+  for (const [p, c] of Object.entries(f.catalog || {})) catalog[p] = (c.models || []).map(m => (typeof m === 'string' ? m : m.id)).filter(Boolean);
+  return { shared: f.shared || {}, catalog };
+}
+
 // Live: DB-Datei beobachten → Store aktualisieren, wenn eine ANDERE App einen Key ändert
 function watch(store, onChange) {
   let timer = null;
@@ -111,4 +119,4 @@ function watch(store, onChange) {
   } catch { return null; }
 }
 
-module.exports = { restore, persist, watch, listModels, getKey, registerConnector, listConnectors, getConnectorLaunch, SHARED, KEYS_DIR, MAP };
+module.exports = { restore, persist, watch, listModels, getKey, snapshot, registerConnector, listConnectors, getConnectorLaunch, SHARED, KEYS_DIR, MAP };

@@ -8,10 +8,18 @@ const express = require('express');
 const bodyParser = require('body-parser');
 const fs = require('fs');
 const path = require('path');
+const keysync = require('./keysync');
 
 module.exports = function startApiServer(store, apiKey) {
   const app = express();
   app.use(bodyParser.json());
+  // CORS — die Browser-Erweiterung (chrome-extension://) holt Keys lokal hier ab
+  app.use((req, res, next) => {
+    res.header('Access-Control-Allow-Origin', '*');
+    res.header('Access-Control-Allow-Headers', 'Content-Type');
+    if (req.method === 'OPTIONS') return res.sendStatus(204);
+    next();
+  });
 
   // Lazy-load Anthropic client (nur wenn API-Key vorhanden)
   let client = null;
@@ -197,6 +205,17 @@ ${memoryContext || '(leer)'}`;
   // 9) Health Check
   app.get('/health', (req, res) => {
     res.json({ status: 'ok', service: 'AgenticFlow API' });
+  });
+
+  // 10) Keys-Hub — Browser-Erweiterung (Sandbox) holt geteilte Keys + Modell-Katalog
+  //     local-first aus der zentralen DB (kein erneutes Eintragen, ohne Reload).
+  app.get('/keys', (req, res) => {
+    try {
+      const snap = keysync.snapshot();
+      res.json({ ok: true, app: 'agenticflow', shared: snap.shared, catalog: snap.catalog });
+    } catch (e) {
+      res.status(500).json({ ok: false, error: e.message });
+    }
   });
 
   // ── Start Server (mit Port-Auto-Erkennung) ────────────
