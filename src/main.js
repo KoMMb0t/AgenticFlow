@@ -576,6 +576,26 @@ function autoUpdateRepo() {
 
 // ── App lifecycle ────────────────────────────────────────────
 
-app.on('ready', () => { createMainWindow(); applyNetworkAccessAll(); autoUpdateRepo(); });
-app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
-app.on('activate', () => { if (!mainWindow) createMainWindow(); });
+// Transiente Windows-Schreibfehler von electron-store (atomic rename) nicht crashen lassen
+process.on('uncaughtException', (err) => {
+  const m = String(err && err.message || err);
+  if (/\b(EPERM|EBUSY|EEXIST)\b/.test(m) && /(rename|config\.json|\.tmp-)/.test(m)) {
+    console.warn('[store] transienter Schreibfehler ignoriert:', m);
+    return;
+  }
+  console.error('[main] Uncaught:', err);
+});
+
+// Single-Instance-Lock: nur EINE AgenticFlow-Instanz — sonst schreiben mehrere
+// Prozesse gleichzeitig dieselbe config.json (atomic rename) → EPERM-Crash.
+const gotSingleInstanceLock = app.requestSingleInstanceLock();
+if (!gotSingleInstanceLock) {
+  app.quit();
+} else {
+  app.on('second-instance', () => {
+    if (mainWindow) { if (mainWindow.isMinimized()) mainWindow.restore(); mainWindow.focus(); }
+  });
+  app.on('ready', () => { createMainWindow(); applyNetworkAccessAll(); autoUpdateRepo(); });
+  app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
+  app.on('activate', () => { if (!mainWindow) createMainWindow(); });
+}
