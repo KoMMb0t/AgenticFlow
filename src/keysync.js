@@ -1,20 +1,19 @@
 /**
  * keysync.js — gemeinsame, git-freie Key-Persistenz für AgenticFlow & AgenticBubble.
  *
- * Speichert API-Keys/OAuth in einer GEMEINSAMEN Datei im zentralen, reinstall-festen
- * Schlüsselordner (C:\Users\ModBot\Keys), NICHT im Git-Repo. So bleiben Keys bei
- * Update/Neuinstallation erhalten und werden zwischen beiden Apps geteilt
- * (gleiche `shared`-Sektion → der Claude/Anthropic-Key gilt für beide).
+ * Speichert API-Keys/OAuth in der ZENTRALEN, geteilten Key-DB im reinstall-festen
+ * Schlüsselordner (C:\Users\ModBot\Keys\agentic-keys.local.json), NICHT im Git-Repo.
+ * Kompatibel mit Keys\lib\keylib.js (gleiche `shared`-Sektion, `catalog` bleibt erhalten).
+ * So bleiben Keys bei Update/Neuinstallation erhalten und gelten für beide Apps.
  */
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
 
-// Zentraler Schlüsselordner (überschreibbar via ENV); Fallback ins Home-Verzeichnis.
 const KEYS_DIR = process.env.AGENTIC_KEYS_DIR || path.join(os.homedir(), 'Keys');
 const SHARED = path.join(KEYS_DIR, 'agentic-keys.local.json');
 
-// kanonischer Name → AgenticFlow-Feld in store.apiKeys
+// kanonischer Provider-Name → AgenticFlow-Feld in store.apiKeys
 const MAP = {
   anthropic: 'claude', openai: 'openai', gemini: 'gemini',
   openrouter: 'openrouter', perplexity: 'perplexity',
@@ -22,14 +21,18 @@ const MAP = {
 };
 
 function read() {
-  try { return JSON.parse(fs.readFileSync(SHARED, 'utf8')); } catch { return {}; }
+  try {
+    let t = fs.readFileSync(SHARED, 'utf8');
+    if (t.charCodeAt(0) === 0xFEFF) t = t.slice(1); // evtl. BOM entfernen (PowerShell schreibt mit BOM)
+    return JSON.parse(t);
+  } catch { return {}; }
 }
 function write(obj) {
   try { fs.mkdirSync(path.dirname(SHARED), { recursive: true }); fs.writeFileSync(SHARED, JSON.stringify(obj, null, 2), 'utf8'); }
   catch (e) { console.warn('[keysync] schreiben fehlgeschlagen:', e.message); }
 }
 
-// Beim Start: Datei → Store (vorhandene Live-Werte gewinnen; geteilte Provider überschreiben)
+// Beim Start: DB → Store (vorhandene Live-Werte gewinnen; geteilte Provider überschreiben)
 function restore(store) {
   const f = read();
   const live = store.get('apiKeys', {}) || {};
@@ -39,7 +42,7 @@ function restore(store) {
   return merged;
 }
 
-// Bei Key-Änderung: Store → Datei (eigene Sektion + geteilte Provider aktualisieren)
+// Bei Key-Änderung: Store → DB (eigene Sektion + geteilte Provider; catalog/andere bleiben erhalten)
 function persist(store) {
   const ak = store.get('apiKeys', {}) || {};
   const f = read();
@@ -49,4 +52,12 @@ function persist(store) {
   write(f);
 }
 
-module.exports = { restore, persist, SHARED, KEYS_DIR };
+// Modell-Liste eines kanonischen Providers aus dem catalog (für Auswahl-Dropdowns)
+function listModels(provider) {
+  const f = read();
+  const p = f.catalog && f.catalog[provider];
+  return (p && Array.isArray(p.models)) ? p.models.map(m => (typeof m === 'string' ? m : m.id)).filter(Boolean) : [];
+}
+function getKey(provider) { const f = read(); return (f.shared && f.shared[provider]) || ''; }
+
+module.exports = { restore, persist, listModels, getKey, SHARED, KEYS_DIR, MAP };
