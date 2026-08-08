@@ -218,6 +218,23 @@ ${memoryContext || '(leer)'}`;
     }
   });
 
+  // 11) ClaudeShots-Panel (SkriptBibliothek) ein-/ausblenden — Bruecke fuer die
+  //     Web-Bubble (Sandbox kann keine lokalen Prozesse starten). Das Skript
+  //     regelt Einzelinstanz + Toggle selbst (Mutex), daher fire-and-forget.
+  app.post('/claudeshots/toggle', (req, res) => {
+    const { execFile } = require('child_process');
+    const script = path.join('C:', 'Users', 'ModBot', 'SkriptBibliothek', 'Medien', 'Show-CamPanel', 'Show-CamPanel.ps1');
+    if (!fs.existsSync(script)) {
+      return res.status(404).json({ ok: false, error: 'Show-CamPanel.ps1 nicht gefunden' });
+    }
+    try {
+      execFile('powershell', ['-NoProfile', '-STA', '-WindowStyle', 'Hidden', '-ExecutionPolicy', 'Bypass', '-File', script, '-Toggle'], { windowsHide: true });
+      res.json({ ok: true, app: 'agenticflow' });
+    } catch (e) {
+      res.status(500).json({ ok: false, error: e.message });
+    }
+  });
+
   // ── Start Server (mit Port-Auto-Erkennung) ────────────
   const START_PORT = 3001;
   const MAX_TRIES   = 20;
