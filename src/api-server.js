@@ -228,7 +228,10 @@ ${memoryContext || '(leer)'}`;
       return res.status(404).json({ ok: false, error: 'Show-CamPanel.ps1 nicht gefunden' });
     }
     try {
-      execFile('powershell', ['-NoProfile', '-STA', '-WindowStyle', 'Hidden', '-ExecutionPolicy', 'Bypass', '-File', script, '-Toggle'], { windowsHide: true });
+      // Doppel-Hop ueber Start-Process: loest das Panel von Electrons Pipes/
+      // StartupInfo (direkter Spawn liess das WinForms-Fenster unsichtbar)
+      const inner = `Start-Process powershell -ArgumentList '-NoProfile','-STA','-WindowStyle','Hidden','-ExecutionPolicy','Bypass','-File','${script.replace(/'/g, "''")}','-Toggle' -WindowStyle Hidden`;
+      execFile('powershell', ['-NoProfile', '-Command', inner], { windowsHide: true });
       res.json({ ok: true, app: 'agenticflow' });
     } catch (e) {
       res.status(500).json({ ok: false, error: e.message });
