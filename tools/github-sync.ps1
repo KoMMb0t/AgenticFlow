@@ -33,6 +33,11 @@ param(
     # Im Hintergrund (versteckt) neu starten und sofort zurueckkehren.
     [switch]$Background
 )
+# SingleInstanceGuard (Einzelfix 2026-12-06): exit if a previous run is still active,
+# otherwise slow runs pile up under load and the whole PC lags.
+$__sig = New-Object System.Threading.Mutex($false, 'Local\SB-github-sync')
+try { if (-not $__sig.WaitOne(0)) { exit 0 } } catch [System.Threading.AbandonedMutexException] { }
+
 
 $Self = $PSCommandPath
 if (-not $Self) { $Self = "C:\Users\ModBot\AgenticFlow\tools\github-sync.ps1" }
